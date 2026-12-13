@@ -16,11 +16,11 @@ def note(start,length,freq,vol,drop=2):
  audio[i:i+len(t)]+=vol*np.sin(2*np.pi*t*freq)*(1-np.exp(-80*t))*np.exp(-drop*t)*np.minimum(1,(length-t)*8)
 for i in range(8):
  for f in ([146.83,220,293.66,369.99],[123.47,185,246.94,293.66],[98,146.83,196,246.94],[110,164.81,220,329.63])[i%4]:
-  note(4.8*i,5.2,f,.014,.45)
-for i in range(8):note(i*.49,.08,1180 if i%2 else 880,.045,54)
+  note(ends[-1]*i/8,ends[-1]/8+.4,f,.009,.45)
+
 for j,start in enumerate(ends[:-1]):
- note(start+.08,1.2,[587,740,880,659,740,880,1174][j],.032,4)
-for k,f in enumerate([440,587.33,740,1174.66]):note(ends[-1]-2.1+k*.23,1.4,f,.043,2.6)
+ note(start+.08,1.2,[587,740,880,659,740,880,1174][j],.016,4)
+for k,f in enumerate([440,587.33,740,1174.66]):note(ends[-1]-2.1+k*.23,1.4,f,.025,2.6)
 with wave.open(str(r/'mix.wav'),'wb') as w:
  w.setparams((1,2,hz,0,'NONE',''));w.writeframes((audio.clip(-.99,.99)*32767).astype('<i2').tobytes())
 def font(sz,bold=False):return ImageFont.truetype('C:/Windows/Fonts/'+('segoeuib.ttf' if bold else 'segoeui.ttf'),sz)
@@ -64,7 +64,6 @@ for n in range(math.ceil(24*ends[-1])):
  else:
   host=avatar.resize((210,237),Image.Resampling.LANCZOS)
   im.paste(host,(255,938),host)
- if n==141:im.save(a/'cover.jpg',quality=94)
- if n in (25,141,365,739):im.resize((180,320)).save(r/f'proof{n}.jpg')
+ if n==round((ends[0]+.72*lines[1][1])*24):im.save(a/'cover.jpg',quality=94)
  proc.stdin.write(im.tobytes())
 proc.stdin.close();assert proc.wait()==0
