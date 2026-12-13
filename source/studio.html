@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:Manrope;src:url(/assets/cyrillic.woff2)}@font-face{font-family:Manrope;src:url(/assets/latin.woff2);unicode-range:U+0000-00FF}body{margin:0}canvas{width:720px;height:900px}</style><canvas></canvas><script type="module">
+import {createWatch} from '/watch.js';
+const canvas=document.querySelector('canvas'),watch=createWatch(canvas,true);
+await Promise.all([document.fonts.load('500 120px Manrope','Привет'),document.fonts.load('500 120px Manrope','12345')]);
+window.shot=(i,u,t)=>{
+ const smooth=x=>x*x*(3-2*x),k=smooth(u),now=new Date(2026,4,12,10,24,Math.floor(t));
+ const shots=[
+ {past:1,yaw:-1.05+1.3*k,pitch:.21,zoom:1.22-.34*k},
+ {yaw:-1.4+1.15*k,pitch:.3-.3*k,zoom:.77+.28*k},
+ {mode:'translate',yaw:-.25+.42*k,zoom:1.22,pitch:-.04,phrase:u<.45?'Привет':'Bonjour',source:'Привет'},
+ {mode:'sky',yaw:.48-.49*k,temp:'+12°',city:'Домбай',cloud:'Дождь в 15:00',zoom:1.03+.18*k},
+ {mode:'pulse',bpm:94-Math.round(12*k),yaw:-.39+.48*k,zoom:1.26-.22*k},
+ {mode:'plan',event:'Закат у озера',yaw:.35-.64*k,zoom:1.13},
+ {mode:'power',power:67+Math.round(12*k),yaw:-.3-6.28*k,flex:Math.round(12*Math.sin(u*Math.PI))/12,zoom:.92,pitch:.21},
+ {yaw:-.65+.22*k,zoom:.92-.10*k}
+ ];
+ watch.draw({...shots[i],now},t);return canvas.toDataURL('image/png').split(',')[1];
+};
+</script>

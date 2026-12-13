@@ -1,0 +1,19 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06111e"><title>Орбита — Обзор</title>
+<meta name="description" content="От карманных часов до прозрачного браслета. Поверните Орбиту и попробуйте шесть режимов на гибком дисплее.">
+<link rel="icon" href="./assets/icon.png"><link rel="stylesheet" href="./style.css"><script type="module" src="./app.js"></script></head>
+<body class="index"><div class="backdrop"></div>
+<header><a href="./index.html" class="wordmark" aria-label="Орбита, главная"><span class="mark"></span>Орбита</a><nav><a href="./index.html" aria-current="page">Обзор</a><a href="./features.html" >Возможности</a><a href="./history.html" >История</a></nav>
+<button class="film" data-movie><b class="play"></b> Ролик</button></header>
+<main><div class="copy">
+<p class="eyebrow">Умные часы</p>
+<h1>Одно время.<br><span>Разные <br>возможности.</span></h1>
+<p class="intro">Прозрачный браслет с гибким экраном, переводчиком и личным помощником.</p>
+<div class="actions"><a class="primary" href="./features.html">Попробовать <i>↗</i></a><button data-movie class="watch"><b class="play"></b> Смотреть ролик</button></div>
+</div><div class="product">
+<div class="stage"><canvas aria-label="Вращаемая 3D-модель часов" tabindex="0"></canvas>
+<div class="fallback" hidden><img src="./assets/front.webp" alt="Часы Орбита"><output></output></div></div>
+<button id="orient" title="Вернуть исходный ракурс"><span aria-hidden="true">↻</span> Вращайте часы</button>
+</div></main><div class="eras"><button data-era="1">Прошлое</button><input type="range" id="era" aria-label="От прошлого к будущему" min="0" max="100" value="100"><button data-era="0">Будущее</button></div>
+<dialog><button class="close" aria-label="Закрыть">×</button><video playsinline controls preload="none" poster="./assets/cover.jpg" src="./assets/orbita.mp4"></video></dialog>
+</body></html>

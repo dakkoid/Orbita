@@ -1,0 +1,6 @@
+source/frames/
+source/__pycache__/
+source/*.pt
+source/geometry.json
+source/*-face.png
+*.blend1
