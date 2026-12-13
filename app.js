@@ -1,4 +1,4 @@
-import {createWatch} from './watch.js?v=3';
+import {createWatch} from './watch.js?v=6';
 
 const $=selector=>document.querySelector(selector);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,30 +29,38 @@ function mount(canvas,settings,yaw,pitch){
   canvas.onpointerdown=e=>{
     if(!e.isPrimary)return;
     canvas.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,t:e.timeStamp};speed=0;
+    drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,started:e.timeStamp,t:e.timeStamp};speed=0;
   };
   canvas.onpointermove=e=>{
     if(!drag||!canvas.hasPointerCapture(e.pointerId))return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(settings.mode==='pulse'&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<10)return;
     const angle=dx*5/canvas.clientWidth;
     rotateBy(angle);
     settings.pitch=Math.max(-1.25,Math.min(1.25,settings.pitch+dy*.006));
     speed=Math.max(-3,Math.min(3,angle*1000/Math.max(12,e.timeStamp-drag.t)));
     Object.assign(drag,{x:e.clientX,y:e.clientY,t:e.timeStamp});
   };
-  function tap(){
+  function tap(time){
+    if(settings.mode==='pulse'){
+      markBeat(time);
+      return;
+    }
     if(canvas.id==='demo')select((activeIndex+1)%modes.length);
     if(canvas.id==='antique')changeEra(goal>=.5?0:1);
     if(canvas.id==='heroModel')chooseColor((home.style+1)%3);
   }
   canvas.onpointerup=e=>{
-    if(drag&&Math.hypot(drag.startX-e.clientX,drag.startY-e.clientY)<6)tap();
+    if(drag&&Math.hypot(drag.startX-e.clientX,drag.startY-e.clientY)<(settings.mode==='pulse'?10:6))tap(drag.started);
     drag=null;
   };
   canvas.onlostpointercapture=()=>{drag=null};
   canvas.onkeydown=e=>{
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();rotateBy(e.key==='ArrowLeft'?-.24:.24)}
-    if(e.key==='Enter')tap();
+    if(e.key==='Enter'||e.key===' '){
+      e.preventDefault();
+      if(!e.repeat)tap(e.timeStamp);
+    }
     if(e.key==='Home')reset();
   };
   function fallback(){
@@ -62,9 +70,10 @@ function mount(canvas,settings,yaw,pitch){
     if(settings===state){
       const readout=$('#altDisplay');
       readout.hidden=false;
-      readout.textContent=({translate:state.phrase,pulse:state.bpm+' уд/мин',plan:state.event,sky:state.temp,power:Math.round(state.power)+'%'})[state.mode]||'';
+      readout.textContent=({translate:state.phrase,pulse:pulseReading(),plan:state.event,sky:state.temp,power:Math.round(state.power)+'%'})[state.mode]||'';
     }
   }
+  let lastBeat;
   function draw(t){
     if(!visible)return;
     requestAnimationFrame(draw);
@@ -77,7 +86,8 @@ function mount(canvas,settings,yaw,pitch){
     if(!drag)speed*=Math.exp(-dt*6);
     if(!drag&&Math.abs(speed)>.001)settings.yaw+=speed*dt;
     const active=drag||Math.abs(speed)>.01||Math.abs(goal-settings.past)>.001;
-    if(t-lastDraw<(active?15:reduced?220:33))return;
+    if(lastBeat===settings.beatAt&&t-lastDraw<(active?15:reduced?220:33))return;
+    lastBeat=settings.beatAt;
     lastDraw=t;
     if(failed){fallback();return}
     const scroll=canvas.id==='heroModel'?Math.min(1,scrollY/innerHeight):0;
@@ -237,16 +247,50 @@ function weather(){
   };
   $('#city').onchange=change;change();
 }
+const beatTimes=[];
+function pulseReading(){
+  return state.bpm ? state.bpm+' уд/мин' : 'Ударов: '+beatTimes.length+' из 4';
+}
+function resetPulse(){
+  beatTimes.length=0;
+  state.bpm=null;
+  state.beatAt=null;
+  state.beatCount=0;
+  $('#tools output').textContent=pulseReading();
+  $('#resetPulse').disabled=true;
+}
+function markBeat(time){
+  const gap=time-beatTimes.at(-1);
+  if(gap<240)return;
+  if(gap>2200)resetPulse();
+  beatTimes.push(time);
+  if(beatTimes.length>10)beatTimes.shift();
+  state.beatAt=time;
+  state.beatCount=beatTimes.length;
+  if(beatTimes.length>=4){
+    const gaps=beatTimes.slice(1).map((t,i)=>t-beatTimes[i]).sort((a,b)=>a-b);
+    // Ignore isolated missed beats and extra taps when estimating the rhythm.
+    const middle=Math.floor(gaps.length/2);
+    const median=(gaps[middle]+gaps[gaps.length-1-middle])/2;
+    const regular=gaps.filter(gap=>Math.abs(gap-median)<=median*.35);
+    const interval=regular.length?regular.reduce((sum,n)=>sum+n,0)/regular.length:median;
+    state.bpm=Math.round(60000/interval);
+  }
+  $('#tools output').textContent=pulseReading();
+  $('#resetPulse').disabled=false;
+  if(!reduced)$('#beatIcon').animate([{transform:'scale(1.45)'},{transform:'scale(1)'}],{duration:230});
+}
 function pulse(){
-  tools.innerHTML='<p>Нажимайте в такт своему пульсу. После четырёх ударов часы покажут средний темп.</p><button>Отметить удар</button><output></output><small>Расчёт по нажатиям. До первого замера на экране пример.</small>';
-  const taps=[];state.bpm=72;
-  $('#tools button').onclick=()=>{
-    const t=performance.now();if(t-taps.at(-1)>2200)taps.length=0;
-    if(t-taps.at(-1)<220)return;
-    taps.push(t);if(taps.length>10)taps.shift();
-    if(taps.length>=4)state.bpm=Math.round(60000*(taps.length-1)/(t-taps[0]));
-    $('#tools output').textContent=taps.length<4?'Ударов '+taps.length+' из 4':state.bpm+' уд/мин';
-  };
+  tools.innerHTML=`
+    <p>Касайтесь циферблата или кнопки в такт пульсу. После четырёх касаний появится темп.</p>
+    <div class="row">
+      <button id="markBeat"><span id="beatIcon" aria-hidden="true">♥</span> Отметить удар</button>
+      <button id="resetPulse">Сбросить</button>
+    </div>
+    <output aria-live="polite"></output>`;
+  resetPulse();
+  $('#markBeat').onclick=e=>markBeat(e.timeStamp);
+  $('#resetPulse').onclick=resetPulse;
 }
 function plan(){
   tools.innerHTML='<p>Запишите ближайшее дело. Часы запомнят его и посчитают, сколько времени осталось.</p><form class="row"><input type="time" aria-label="Время" required><input type="text" maxlength="24" aria-label="Дело" placeholder="Что запланировано?" required><button>Сохранить</button></form><output></output>';
@@ -274,6 +318,7 @@ function style(){
   $('#tint').value=state.style||0;$('#tint').onchange=e=>chooseColor(+e.target.value);
 }
 function select(i){
+  if(state.mode==='pulse'&&activeIndex===i)return;
   activeIndex=i;
   if(state.mode==='sky')controller?.abort();
   reset();

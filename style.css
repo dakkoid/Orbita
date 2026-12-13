@@ -147,18 +147,22 @@ body.sub{padding-top:var(--head)}.sub #features{padding-top:44px}.sub header{bac
 #playFilm.pausing i{border:0;border-inline:3px solid;width:9px;height:13px}
 #poster{background:#f4f7fa}
 .print{display:grid;grid-template-columns:48% 46%;gap:6%;align-items:center;padding-block:clamp(60px,7vw,115px)}
-.art{display:block;width:min(100%,510px);justify-self:center;box-shadow:0 22px 56px #0d2c4924;cursor:zoom-in}
+.art{display:block;width:min(100%,510px);justify-self:center;box-shadow:0 22px 56px #0d2c4924}
 .art img{display:block;width:100%;height:auto}
 .printText h2{font-size:clamp(64px,8vw,132px);margin-bottom:12px}
 .printText h2 span{color:var(--accent)}
 .printText p:not(.label){font-size:clamp(19px,2vw,32px);letter-spacing:-.04em}
-.printText .primary{margin-top:34px}
-.printText small{display:block;margin-top:14px;color:var(--gray)}
 @media(max-width:720px){
  .bar nav{gap:6px;font-size:clamp(11px,3.3vw,14px)}
  .cinema{padding-block:50px}
- .cinema .primary,.printText .primary{margin-top:22px;padding:13px 22px}
+ .cinema .primary{margin-top:22px;padding:13px 22px}
  #film{align-self:center;width:min(86%,52svh,360px)}
  .print{display:flex;flex-direction:column-reverse;gap:28px;padding-block:52px}
  .printText{width:100%}
 }
+
+#tools #markBeat{touch-action:manipulation;padding-inline:19px;user-select:none}
+#beatIcon{display:inline-block;color:#ff8995;margin-right:6px}
+#tools #resetPulse{color:var(--ink);background:transparent;border-color:#bdc9d4}
+#tools #resetPulse:disabled{opacity:.48;cursor:default}
+#tools .row:has(#markBeat)+output{font-size:23px;font-variant-numeric:tabular-nums}

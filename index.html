@@ -8,14 +8,14 @@
 <meta name="description" content="Поверните прозрачные часы, попробуйте шесть режимов и отправьтесь в горы со Спутником.">
 <link rel="icon" href="assets/icon.png">
 <link rel="preload" href="assets/cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=5">
-<script type="module" src="app.js?v=5"></script>
+<link rel="stylesheet" href="style.css?v=6">
+<script type="module" src="app.js?v=6"></script>
 </head>
 <body>
 <header>
  <div class="wrap bar">
   <a class="brand" href="#top" aria-label="Орбита, к началу"><i></i>ОРБИТА</a>
-  <nav aria-label="Навигация"><a href="#top">Обзор</a><a href="#features">Возможности</a><a href="#history">История</a><a href="#poster">Постер</a></nav>
+  <nav aria-label="Навигация"><a href="#top">Обзор</a><a href="#features">Возможности</a><a href="#history">История</a></nav>
   <a class="play" href="#movie"><i></i>Ролик</a>
  </div>
 </header>
@@ -42,7 +42,7 @@
    <p class="label">Возможности</p>
    <h2>Один экран. Шесть режимов.</h2>
    <div class="lab">
-    <div class="device"><canvas id="demo" tabindex="0" aria-label="Действующий циферблат. Коснитесь для смены режима"></canvas>
+    <div class="device"><canvas id="demo" tabindex="0" aria-label="Действующий циферблат. В режиме «Пульс» касание отмечает удар, в остальных переключает режим"></canvas>
      <button class="restore" data-reset="demo"><span>↻</span> Вернуть ракурс</button>
      <output id="altDisplay" hidden></output>
     </div>
@@ -79,15 +79,12 @@
  </section>
  <section id="poster" aria-labelledby="posterTitle">
   <div class="wrap print">
-   <a class="art" href="assets/orbita-a3.png" target="_blank" rel="noopener" aria-label="Открыть постер в полном размере">
+   <div class="art">
     <img src="assets/poster.webp" loading="lazy" width="1060" height="1499" alt="Часы Орбита над горными вершинами. QR-код ведёт на главную страницу Орбиты.">
-   </a>
+   </div>
    <div class="printText">
-    <p class="label">Рекламный постер</p>
     <h2 id="posterTitle">Орбита<span>.</span></h2>
     <p>Одно время. Разные возможности.</p>
-    <a class="primary" href="assets/orbita-a3.png" target="_blank" rel="noopener">Открыть постер <span>↗</span></a>
-    <small>А3 · 300 dpi · PNG</small>
    </div>
   </div>
  </section>

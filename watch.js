@@ -58,7 +58,7 @@ function drawFace(tex,state,t){
   }else{
     const screens={
       translate:['ПЕРЕВОД',state.phrase||'Bonjour','RU   →   '+(state.lang||'FR'),state.source||'Добрый день'],
-      pulse:['ПУЛЬС',String(state.bpm||72),'ударов в минуту','Ритм сердца'],
+      pulse:['ПУЛЬС',state.bpm?String(state.bpm):'—',state.bpm?'уд/мин':'Касаний: '+(state.beatCount||0)+' / 4',state.bpm?'Ритм сердца':'В такт пульсу'],
       sky:['ПОГОДА',state.temp||'+18°',state.city||'Сочи',state.cloud||'Ясно'],
       plan:['АССИСТЕНТ',state.when||'18:30','В планах',state.event||'Прогулка'],
       power:['ЗАРЯД',Math.round(state.power||67)+'%','Энергия движения','Зарядка']
@@ -67,6 +67,19 @@ function drawFace(tex,state,t){
     text(title,225,46,ink,700);text(big,465,120);text(unit,554,42,ink);
     if(mode==='power'){
       c.fillStyle='#e9ffff28';c.fillRect(75,680,450,18);c.fillStyle=ink;c.fillRect(75,680,4.5*(state.power||67),18);
+    }else if(mode==='pulse'&&state.beatCount!==undefined){
+      const red='#ff8190';
+      line(85,696,515,696,red+'55',3);
+      const beats=Math.min(4,state.beatCount);
+      for(let i=0;i<beats;i++){
+        const x=136+i*109;
+        const peak=i===beats-1&&performance.now()-state.beatAt<230?90:51;
+        line(x-46,696,x-13,696,red,5);
+        line(x-13,696,x,696-peak,red,5);
+        line(x,696-peak,x+14,696+peak*.5,red,5);
+        line(x+14,696+peak*.5,x+28,696,red,5);
+        line(x+28,696,x+62,696,red,5);
+      }
     }else pulse(693,mode==='pulse'?'#ff869c':ink);
     text(sub,840,53);
   }
@@ -205,7 +218,7 @@ export function createWatch(canvas,film=false){
   resize();
   function draw(s,t){
     const k=s.past||0;
-    const stamp=JSON.stringify([k>.2,s.mode,s.style,s.phrase,s.temp,s.event,s.bpm,s.power,s.when,world.naturalWidth,Math.floor(t*(s.mode&&s.mode!=='home'?16:1))]);
+    const stamp=JSON.stringify([k>.2,s.mode,s.style,s.phrase,s.temp,s.event,s.bpm,s.beatAt,s.power,s.when,world.naturalWidth,Math.floor(t*(s.mode&&s.mode!=='home'?16:1))]);
     if(stamp!==last){drawFace(model.face,s,t);if(k>.2||film)dial(clock,s.now||new Date());last=stamp;}
     if(flex!==(s.flex||0)){flex=s.flex||0;model.form(flex);}
     const zoom=s.zoom||1;
