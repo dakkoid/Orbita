@@ -41,9 +41,16 @@ text('Одно время. Разные возможности.',66,353,43,530,d
 c.save();c.translate(512,765);c.rotate(-.40);
 c.strokeStyle='#ffffffda';c.lineWidth=1.7;c.beginPath();c.ellipse(0,0,474,144,0,0,Math.PI*2);c.stroke();
 dot(474,0,16,'#ffffff61');dot(474,0,8,red);dot(-474,0,6,'white');c.restore();
-watch.draw({yaw:-.64,pitch:.20,roll:-.21,now:new Date(2026,4,12,10,24,0)},0);
+const time=new Date(2026,4,12,10,24,0);
+watch.draw({past:1,yaw:.52,pitch:.04,now:time},0);
+c.save();c.shadowColor='#1a14279a';c.shadowBlur=100;c.shadowOffsetY=42;
+c.drawImage(model,-24,478,530,551);c.restore();
+watch.draw({yaw:-.64,pitch:.20,roll:-.21,now:time},0);
 c.shadowColor='#05214265';c.shadowBlur=115;c.shadowOffsetY=58;
-c.drawImage(model,95,315,850,884);c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
+c.drawImage(model,376,318,735,764);c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
+for(const [label,x] of [['ПРОШЛОЕ',246],['БУДУЩЕЕ',690]]){
+ text(label,x,1096,23,740,light,4,'center');
+}
 path([[65,1146],[935,1146]],'#b2cfe06e',1);
 function globe(x,y){
  c.save();c.translate(x,y);c.lineWidth=2;c.strokeStyle='#9bdfff';
