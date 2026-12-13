@@ -138,18 +138,28 @@ function weather(){
     const signal=controller.signal;
     state.city=name;state.temp='…';state.cloud='Обновление';output.textContent='Загружаем данные…';note.textContent='';
     const timeout=setTimeout(()=>{if(controller.signal===signal)controller.abort()},5500);
-    const get=async url=>(await (await fetch(url,{signal})).json()).current;
-    const [w,air]=await Promise.allSettled([get('https://api.open-meteo.com/v1/forecast'+params+'temperature_2m,weather_code'),get('https://air-quality-api.open-meteo.com/v1/air-quality'+params+'european_aqi')]);
+    const get=async url=>(await fetch(url,{signal})).json();
+    const [w,air]=await Promise.allSettled([get('https://api.open-meteo.com/v1/forecast'+params+'temperature_2m,weather_code&hourly=precipitation_probability&forecast_hours=13&timezone=auto'),get('https://air-quality-api.open-meteo.com/v1/air-quality'+params+'european_aqi')]);
     clearTimeout(timeout);
     if(controller.signal!==signal||state.mode!=='sky')return;
-    const data=w.value,live=Number.isFinite(data?.temperature_2m);
+    const data=w.value?.current,live=Number.isFinite(data?.temperature_2m);
     const number=live?Math.round(data.temperature_2m):temp;
     state.temp=(number>0?'+':'')+number+'°';
     const code=data?.weather_code;
     state.cloud=!live?'Пример':code===0?'Ясно':code<=3?'Облачно':code<=48?'Туман':code<60?'Морось':code<70?'Дождь':code<80?'Снег':code<85?'Ливень':code<90?'Снегопад':'Гроза';
-    const aqi=air.value?.european_aqi;
+    const aqi=air.value?.current?.european_aqi;
+    const hourly=w.value?.hourly;
+    const wet=hourly?.precipitation_probability.findIndex((v,i)=>i>0&&v>=50);
+    let forecast='';
+    if(live&&wet>0){
+      const time=hourly.time[wet].slice(-5);
+      forecast='Осадки в '+time+' с вероятностью '+hourly.precipitation_probability[wet]+' %. ';
+      state.cloud='Осадки в '+time;
+    }else if(live&&hourly?.precipitation_probability.slice(1).every(Number.isFinite)){
+      forecast='В ближайшие 12 часов вероятность осадков ниже 50 %. ';
+    }
     output.textContent=name+' · '+state.temp+' · '+state.cloud+(Number.isFinite(aqi)?' · Индекс воздуха (EU) '+aqi:'');
-    note.textContent=live?'Текущие данные Open-Meteo.':'Нет связи с погодной службой. Температура показана для примера.';
+    note.textContent=live?forecast+'Данные Open-Meteo.':'Нет связи с погодной службой. Температура показана для примера.';
   };
   $('#city').onchange=change;change();
 }
