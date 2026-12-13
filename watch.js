@@ -5,7 +5,7 @@ const tau = 2*PI;
 const world = new Image();
 world.src = new URL('./assets/world.webp', import.meta.url);
 const clamp = (n,a,b) => Math.min(b,Math.max(a,n));
-const colors = ['#8ce5ff','#ffb883','#a9ffc3'];
+const colors = ['#95e2ff','#ffb883','#a9ffc3'];
 const roman = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
 
 function texture(w,h){
@@ -42,7 +42,7 @@ function drawFace(tex,state,t){
   const mode=state.mode||'home';
   line(125,72,475,72,ink,5);
   if(mode==='home'||mode==='style'){
-    text(clock,304,175,'#effaff',400);
+    text(clock,300,164,'#effaff',550);
     text(date.charAt(0).toUpperCase()+date.slice(1),376,47,ink);
     const glow=c.createRadialGradient(300,606,134,300,606,237);
     glow.addColorStop(0,ink+'ab');glow.addColorStop(1,ink+'00');c.fillStyle=glow;c.fillRect(0,380,600,460);
@@ -50,7 +50,11 @@ function drawFace(tex,state,t){
     c.save();c.translate(300,608);c.rotate(-.34);
     c.strokeStyle=ink;c.lineWidth=2.3;c.beginPath();c.ellipse(0,0,249,51,0,0,PI);c.stroke();
     c.fillStyle='white';c.beginPath();c.arc(202,30,6,0,tau);c.fill();c.restore();
-    text('О Р Б И Т А',890,37,ink,600);
+    for(let i=0;i<31;i++){
+      const x=105+i*13;
+      line(x,840,x,840+(i%5?12:24),i===15?'#ff6536':ink,i===15?6:2);
+    }
+    text('О Р Б И Т А',917,31,ink,700);
   }else{
     const screens={
       translate:['ПЕРЕВОД',state.phrase||'Bonjour','RU   →   '+(state.lang||'FR'),state.source||'Добрый день'],
@@ -132,8 +136,9 @@ function bracelet(group){
       float f=pow(1.-abs(dot(V,N)),2.2);
       float ribbon=smoothstep(.84,.99,abs(R.y+.2*R.x));
       float strip=pow(max(0.,dot(R,normalize(vec3(-.8,.32,.3)))),34.);
-      float shine=clamp(.44*ribbon+.86*strip+f,0.,1.);
-      gl_FragColor=vec4(mix(vec3(.28,.53,.76),vec3(.92,.99,1.),shine),.19+.79*shine);
+      float glint=pow(abs(sin(8.*R.y+R.x*2.)),64.)*.26;
+      float shine=clamp(.42*ribbon+.86*strip+f+glint,0.,1.);
+      gl_FragColor=vec4(mix(vec3(.19,.37,.55),vec3(.92,.99,1.),shine),.23+.76*shine);
     }`});
   const parts=[];
   function surface(a,b,r,mat,side=0,steps=180){
@@ -150,14 +155,14 @@ function bracelet(group){
   }
   surface(-PI,PI,0,glass);surface(-PI,PI,-.077,glass);
   for(const side of [-1,1])surface(-PI,PI,0,glass,side);
-  const arc=.94;
+  const arc=1.015;
   surface(-arc-.04,arc+.04,.012,new T.MeshStandardMaterial({color:'#0a203a',metalness:.5,roughness:.2,side:T.DoubleSide}));
   surface(-arc,arc,.023,new T.MeshBasicMaterial({map:face}));
   const rails=new T.Group();group.add(rails);
   function form(flex){
     function point(a,u,r){
       const bulge=Math.exp(-Math.pow(a/.76,2));
-      const width=.345+(.36+flex*.09)*bulge;
+      const width=.365+(.38+flex*.09)*bulge;
       const radius=1.145+r+.072*(1-u*u)*bulge;
       return new T.Vector3(width*u,Math.sin(a)*radius*(1.13-flex*.09),Math.cos(a)*radius*(1+flex*.10));
     }
@@ -200,13 +205,13 @@ export function createWatch(canvas,film=false){
   resize();
   function draw(s,t){
     const k=s.past||0;
-    const stamp=JSON.stringify([s.mode,s.style,s.phrase,s.temp,s.event,s.bpm,s.power,s.when,world.naturalWidth,Math.floor(t*(s.mode&&s.mode!=='home'?16:1))]);
-    if(stamp!==last){drawFace(model.face,s,t);dial(clock,s.now||new Date());last=stamp;}
+    const stamp=JSON.stringify([k>.2,s.mode,s.style,s.phrase,s.temp,s.event,s.bpm,s.power,s.when,world.naturalWidth,Math.floor(t*(s.mode&&s.mode!=='home'?16:1))]);
+    if(stamp!==last){drawFace(model.face,s,t);if(k>.2||film)dial(clock,s.now||new Date());last=stamp;}
     if(flex!==(s.flex||0)){flex=s.flex||0;model.form(flex);}
     const zoom=s.zoom||1;
     camera.position.set(0,0,(film?6.55:6.28)/Math.min(1,camera.aspect)/zoom);
     const yaw=s.yaw??-.57,pitch=s.pitch??.13;
-    modern.rotation.set(pitch,yaw,-.14,'YXZ');
+    modern.rotation.set(pitch,yaw,s.roll??-.19,'YXZ');
     old.rotation.set(pitch,yaw*.56,.12,'YXZ');
     modern.rotation.y-=k*PI;old.rotation.y+=(1-k)*PI;
     modern.position.x=-k*1.4;

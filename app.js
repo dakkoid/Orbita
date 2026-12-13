@@ -1,89 +1,142 @@
-import {createWatch} from './watch.js';
+import {createWatch} from './watch.js?v=3';
+
 const $=selector=>document.querySelector(selector);
-const canvas=$('canvas'), dialog=$('dialog'), video=$('video');
-const historical=document.body.classList.contains('history');
-const state={past:historical?1:0,yaw:-.57,pitch:.12,mode:'home',power:67};
-let watch,drag,goal=state.past,moving=0,lastTime=0,lastDraw=-1;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-try{
-  watch=createWatch(canvas);
-  new ResizeObserver(()=>{watch.resize();lastDraw=-1}).observe(canvas);
-}catch(err){
-  canvas.hidden=true;$('.fallback').hidden=false;$('#orient').hidden=true;
-}
-function update(t){
-  requestAnimationFrame(update);
-  if(document.hidden||dialog.open)return;
-  const dt=Math.min(.06,(t-lastTime)/1000);lastTime=t;
-  const transition=Math.abs(goal-state.past)>.001;
-  if(transition)state.past+=Math.sign(goal-state.past)*Math.min(Math.abs(goal-state.past),dt*1.7);
-  if(!drag) moving*=Math.exp(-dt*6);
-  if(!drag&&Math.abs(moving)>.001)state.yaw+=moving*dt;
-  const active=transition||drag||Math.abs(moving)>.01;
-  if(lastDraw>0&&t-lastDraw<(active?15:reduced?500:32))return;
-  lastDraw=t;
-  if(watch)watch.draw({...state,yaw:state.yaw+(reduced||drag?0:.055*Math.sin(t*.00066))},t/1000);
-  else {
-    $('.fallback img').src=goal?'./assets/pocket.webp':'./assets/front.webp';
-    $('.fallback output').textContent=({translate:state.phrase,pulse:state.bpm+' уд/мин',plan:state.event,sky:state.temp,power:Math.round(state.power)+'%'})[state.mode]||'';
+const dialog=$('dialog'),video=$('video');
+const state={mode:'translate',power:67,style:0};
+const home={mode:'home',style:0};
+const historyState={past:1};
+const models=new Map();
+
+function mount(canvas,settings,yaw,pitch){
+  if(!canvas)return;
+  let watch,drag,speed=0,lastTime=0,lastDraw=0,visible=false,failed=false;
+  const target={yaw,pitch};
+  const reset=()=>{
+    settings.yaw=target.yaw;settings.pitch=target.pitch;speed=0;
+  };
+  reset();
+  models.set(canvas.id,{reset,settings});
+  const resetButton=$('[data-reset="'+canvas.id+'"]');
+  if(resetButton)resetButton.onclick=reset;
+  function rotateBy(angle){
+    settings.yaw+=angle;
+    if(settings.mode==='power'){
+      settings.power=Math.min(100,settings.power+Math.abs(angle)*4.5);
+      $('#tools output').textContent=Math.round(settings.power)+' %';
+    }
   }
-}
-requestAnimationFrame(update);
-function reset(){state.yaw=-.57;state.pitch=.12;moving=0;}
-$('#orient').onclick=reset;
-function rotate(delta){
-  state.yaw+=delta;
-  if(state.mode==='power'){
-    state.power=Math.min(100,state.power+Math.abs(delta)*4.5);
-    $('#tools output').textContent=Math.round(state.power)+' %';
+  canvas.onpointerdown=e=>{
+    if(!e.isPrimary)return;
+    canvas.setPointerCapture(e.pointerId);
+    drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,t:e.timeStamp};speed=0;
+  };
+  canvas.onpointermove=e=>{
+    if(!drag||!canvas.hasPointerCapture(e.pointerId))return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    const angle=dx*5/canvas.clientWidth;
+    rotateBy(angle);
+    settings.pitch=Math.max(-1.25,Math.min(1.25,settings.pitch+dy*.006));
+    speed=Math.max(-3,Math.min(3,angle*1000/Math.max(12,e.timeStamp-drag.t)));
+    Object.assign(drag,{x:e.clientX,y:e.clientY,t:e.timeStamp});
+  };
+  function tap(){
+    if(canvas.id==='demo')select((activeIndex+1)%modes.length);
+    if(canvas.id==='antique')changeEra(goal>=.5?0:1);
+    if(canvas.id==='heroModel')chooseColor((home.style+1)%3);
   }
-}
-canvas.onpointerdown=e=>{
-  canvas.setPointerCapture(e.pointerId);
-  drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,t:e.timeStamp};moving=0;
-};
-canvas.onpointermove=e=>{
-  if(!drag||!canvas.hasPointerCapture(e.pointerId))return;
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  const angle=dx*5/canvas.clientWidth;
-  rotate(angle);
-  state.pitch=Math.max(-1.25,Math.min(1.25,state.pitch+dy*.007));
-  moving=Math.max(-3,Math.min(3,angle*1000/Math.max(12,e.timeStamp-drag.t)));
-  Object.assign(drag,{x:e.clientX,y:e.clientY,t:e.timeStamp});
-};
-canvas.onpointerup=e=>{
-  if(drag&&Math.hypot(drag.startX-e.clientX,drag.startY-e.clientY)<6){
-    if($('#era')) changeEra(1-goal);
-    else select((activeIndex+1)%modes.length);
+  canvas.onpointerup=e=>{
+    if(drag&&Math.hypot(drag.startX-e.clientX,drag.startY-e.clientY)<6)tap();
+    drag=null;
+  };
+  canvas.onlostpointercapture=()=>{drag=null};
+  canvas.onkeydown=e=>{
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();rotateBy(e.key==='ArrowLeft'?-.24:.24)}
+    if(e.key==='Enter')tap();
+    if(e.key==='Home')reset();
+  };
+  function fallback(){
+    const src=settings.past>=.5?'pocket':'front';
+    canvas.style.background='url(assets/'+src+'.webp) center/contain no-repeat';
+    if(resetButton)resetButton.hidden=true;
+    if(settings===state){
+      const readout=$('#altDisplay');
+      readout.hidden=false;
+      readout.textContent=({translate:state.phrase,pulse:state.bpm+' уд/мин',plan:state.event,sky:state.temp,power:Math.round(state.power)+'%'})[state.mode]||'';
+    }
   }
-  drag=null;
-};
-canvas.onlostpointercapture=()=>{drag=null};
-canvas.onkeydown=e=>{
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();rotate(e.key==='ArrowLeft'?-.24:.24);}
-  if(e.key==='Home')reset();
-};
+  function draw(t){
+    if(!visible)return;
+    requestAnimationFrame(draw);
+    if(dialog.open||document.hidden)return;
+    const dt=Math.min(.06,(t-lastTime)/1000);lastTime=t;
+    if(settings===historyState){
+      const diff=goal-settings.past;
+      settings.past+=reduced?diff:Math.sign(diff)*Math.min(Math.abs(diff),dt*1.7);
+    }
+    if(!drag)speed*=Math.exp(-dt*6);
+    if(!drag&&Math.abs(speed)>.001)settings.yaw+=speed*dt;
+    const active=drag||Math.abs(speed)>.01||Math.abs(goal-settings.past)>.001;
+    if(t-lastDraw<(active?15:reduced?220:33))return;
+    lastDraw=t;
+    if(failed){fallback();return}
+    const scroll=canvas.id==='heroModel'?Math.min(1,scrollY/innerHeight):0;
+    const drift=reduced||drag?0:Math.sin(t*.00066)*.055+scroll*.7;
+    watch.draw({...settings,yaw:settings.yaw+drift},reduced?Math.floor(t/1000):t/1000);
+  }
+  new IntersectionObserver(([entry])=>{
+    const wasVisible=visible;
+    visible=entry.isIntersecting;
+    if(!visible||wasVisible)return;
+    if(!watch&&!failed){
+      try{
+        watch=createWatch(canvas);
+        new ResizeObserver(()=>watch.resize()).observe(canvas);
+      }catch(error){failed=true;fallback()}
+    }
+    requestAnimationFrame(draw);
+  },{rootMargin:'100px'}).observe(canvas);
+}
+const swatches=[...document.querySelectorAll('.swatches button')];
+function chooseColor(i){
+  home.style=state.style=i;
+  swatches.forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)));
+  if($('#tint'))$('#tint').value=i;
+}
+swatches.forEach((button,i)=>button.onclick=()=>chooseColor(i));
+let goal=1;
 function changeEra(value){
-  goal=value;reset();
+  goal=value;
+  models.get('antique')?.reset();
   const past=value>=.5;
   $('#era').value=(1-value)*100;
-  document.body.classList.toggle('past',past);
+  $('#history').classList.toggle('future',!past);
   document.querySelectorAll('[data-era]').forEach(b=>b.setAttribute('aria-pressed',String(Boolean(+b.dataset.era)===past)));
-  if(historical){
-    $('#eraTitle').innerHTML=past?'Из кармана <br>на запястье.':'От стрелок <br>к экрану.';
-    $('#eraText').textContent=past?'Карманные часы носили на цепочке. Чтобы узнать время, нужно было достать корпус из кармана и взглянуть на стрелки. Головкой наверху заводили пружину.':'На запястье время стало видно одним движением руки. Позднее электронный дисплей позволил выводить и другие данные. В «Орбите» экран повторяет форму самого браслета.';
-  }else{
-    $('.eyebrow').textContent=past?'Карманные часы':'Умные часы';
-    $('.intro').textContent=past?'Заводная пружина, две стрелки и цепочка. Время, которое носили в кармане.':'Прозрачный браслет с гибким экраном, переводчиком и личным помощником.';
-  }
+  $('#eraTitle').textContent=past?'Время в кармане.':'Время на руке.';
+  $('#eraText').textContent=past?'Карманные часы пристёгивали цепочкой к жилету. Внутри корпуса пружина приводила в движение шестерёнки и стрелки. Чтобы проверить время, часы приходилось доставать из кармана.':'С ремешком на запястье хватало короткого взгляда на стрелки. Потом их сменили цифры, и на одном экране поместились календарь, прогноз и переводчик. У «Орбиты» экран стал частью самого браслета.';
 }
 if($('#era')){
   $('#era').oninput=e=>changeEra(1-e.target.value/100);
   $('#era').onchange=e=>changeEra(e.target.value<50?1:0);
   document.querySelectorAll('[data-era]').forEach(b=>b.onclick=()=>changeEra(+b.dataset.era));
-  changeEra(goal);
+  changeEra(1);
 }
+mount($('#heroModel'),home,-.62,.22);
+mount($('#demo'),state,-.23,.1);
+mount($('#antique'),historyState,-.37,.1);
+function reset(){models.get('demo')?.reset()}
+function displayCharge(){ $('#tools output').textContent=Math.round(state.power)+' %' }
+const links=[...document.querySelectorAll('nav a')];
+const sections=[...document.querySelectorAll('main section')];
+function position(){
+  $('header').classList.toggle('scrolled',scrollY>10);
+  const current=sections.filter(s=>s.getBoundingClientRect().top<innerHeight*.42).at(-1);
+  links.forEach(a=>a.classList.toggle('active',a.hash==='#'+current?.id));
+}
+addEventListener('scroll',position,{passive:true});
+position();
 document.querySelectorAll('[data-movie]').forEach(b=>b.onclick=()=>{
+  if('speechSynthesis' in window)speechSynthesis.cancel();
   dialog.showModal();video.play().catch(()=>{});
 });
 $('.close').onclick=()=>dialog.close();
@@ -137,18 +190,20 @@ function weather(){
     const params='?latitude='+lat+'&longitude='+lon+'&current=';
     const signal=controller.signal;
     state.city=name;state.temp='…';state.cloud='Обновление';output.textContent='Загружаем данные…';note.textContent='';
-    const timeout=setTimeout(()=>{if(controller.signal===signal)controller.abort()},5500);
+    const timeout=setTimeout(()=>{if(controller.signal===signal)controller.abort()},12000);
     const get=async url=>(await fetch(url,{signal})).json();
-    const [w,air]=await Promise.allSettled([get('https://api.open-meteo.com/v1/forecast'+params+'temperature_2m,weather_code&hourly=precipitation_probability&forecast_hours=13&timezone=auto'),get('https://air-quality-api.open-meteo.com/v1/air-quality'+params+'european_aqi')]);
+    const air=get('https://air-quality-api.open-meteo.com/v1/air-quality'+params+'european_aqi').catch(()=>null);
+    const forecastURL='https://api.open-meteo.com/v1/forecast'+params+'temperature_2m,weather_code&hourly=precipitation_probability&forecast_hours=13&timezone=auto';
+    const weather=await get(forecastURL).catch(()=>null);
     clearTimeout(timeout);
     if(controller.signal!==signal||state.mode!=='sky')return;
-    const data=w.value?.current,live=Number.isFinite(data?.temperature_2m);
+    const data=weather?.current,live=Number.isFinite(data?.temperature_2m);
     const number=live?Math.round(data.temperature_2m):temp;
     state.temp=(number>0?'+':'')+number+'°';
     const code=data?.weather_code;
     state.cloud=!live?'Пример':code===0?'Ясно':code<=3?'Облачно':code<=48?'Туман':code<60?'Морось':code<70?'Дождь':code<80?'Снег':code<85?'Ливень':code<90?'Снегопад':'Гроза';
-    const aqi=air.value?.current?.european_aqi;
-    const hourly=w.value?.hourly;
+    
+    const hourly=weather?.hourly;
     const wet=hourly?.precipitation_probability.findIndex((v,i)=>i>0&&v>=50);
     let forecast='';
     if(live&&wet>0){
@@ -158,7 +213,11 @@ function weather(){
     }else if(live&&hourly?.precipitation_probability.slice(1).every(Number.isFinite)){
       forecast='В ближайшие 12 часов вероятность осадков ниже 50 %. ';
     }
-    output.textContent=name+' · '+state.temp+' · '+state.cloud+(Number.isFinite(aqi)?' · Индекс воздуха (EU) '+aqi:'');
+    output.textContent=name+' · '+state.temp+' · '+state.cloud;
+    air.then(result=>{
+      const index=result?.current?.european_aqi;
+      if(controller.signal===signal&&Number.isFinite(index))output.textContent+=' · Индекс воздуха (EU) '+index;
+    });
     note.textContent=live?forecast+'Данные Open-Meteo.':'Нет связи с погодной службой. Температура показана для примера.';
   };
   $('#city').onchange=change;change();
@@ -192,15 +251,17 @@ function plan(){
 }
 function charge(){
   tools.innerHTML='<p>Вращайте браслет пальцем или мышью и следите за зарядом.</p><button>Начать заново</button><output></output><small>Демонстрация зарядки от движения. В концепте также предусмотрена подзарядка от света.</small>';
-  $('#tools button').onclick=()=>{state.power=67;reset();rotate(0)};rotate(0);
+  $('#tools button').onclick=()=>{state.power=67;reset();displayCharge()};displayCharge();
 }
 function style(){
   tools.innerHTML='<p>Подберите изгиб экрана и цвет циферблата.</p><label>Изгиб <input aria-label="Изгиб" type="range" min="0" max="10" value="'+Math.round(10*(state.flex||0))+'"></label><select aria-label="Цвет" id="tint">'+options(['Ледяной','Янтарный','Мятный'])+'</select>';
   $('#tools input').oninput=e=>state.flex=e.target.value/10;
-  $('#tint').value=state.style||0;$('#tint').onchange=e=>state.style=+e.target.value;
+  $('#tint').value=state.style||0;$('#tint').onchange=e=>chooseColor(+e.target.value);
 }
 function select(i){
-  activeIndex=i;reset();state.yaw=-.23;
+  activeIndex=i;
+  if(state.mode==='sky')controller?.abort();
+  reset();
   if('speechSynthesis' in window) speechSynthesis.cancel();
   state.mode=modes[i][0];$('#featureTitle').textContent=modes[i][2];
   document.querySelectorAll('#choices button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
