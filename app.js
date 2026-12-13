@@ -2,7 +2,7 @@ import {createWatch} from './watch.js?v=3';
 
 const $=selector=>document.querySelector(selector);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const dialog=$('dialog'),video=$('video');
+const video=$('#film');
 const state={mode:'translate',power:67,style:0};
 const home={mode:'home',style:0};
 const historyState={past:1};
@@ -68,7 +68,7 @@ function mount(canvas,settings,yaw,pitch){
   function draw(t){
     if(!visible)return;
     requestAnimationFrame(draw);
-    if(dialog?.open||document.hidden)return;
+    if(document.hidden)return;
     const dt=Math.min(.06,(t-lastTime)/1000);lastTime=t;
     if(settings===historyState){
       const diff=goal-settings.past;
@@ -135,57 +135,28 @@ function position(){
 }
 addEventListener('scroll',position,{passive:true});
 position();
-const inline=$('#inlineFilm');
-const showcase=$('.showcase');
-const movieButtons=document.querySelectorAll('[data-movie]');
-function setView(film){
-  showcase.classList.toggle('is-film',film);
-  $('#showFilm').setAttribute('aria-pressed',String(film));
-  $('#showWatch').setAttribute('aria-pressed',String(!film));
-  $('.swatches').hidden=film;
-  if(!film)video.pause();
+const playButton=$('#playFilm');
+function updatePlayButton(){
+  const playing=!video.paused&&!video.ended;
+  playButton.classList.toggle('pausing',playing);
+  playButton.querySelector('span').textContent=playing?'Пауза':video.ended?'Смотреть снова':video.currentTime?'Продолжить':'Смотреть ролик';
 }
-function playFilm(){
-  if('speechSynthesis' in window)speechSynthesis.cancel();
-  if(inline){
-    setView(true);
-    if(video.muted||video.ended||video.volume===0)video.currentTime=0;
-    video.muted=false;
-    if(video.volume===0)video.volume=1;
-    const rect=video.getBoundingClientRect();
-    if(rect.top<$('header').offsetHeight||rect.bottom>innerHeight){
-      video.scrollIntoView({block:'center',behavior:'instant'});
-    }
-  }else dialog.showModal();
-  video.play().catch(()=>{video.controls=true});
-}
-movieButtons.forEach(button=>button.onclick=playFilm);
-if(inline){
-  const primary=$('.heroActions button');
-  const headerPlay=$('.bar .play');
-  function updateLabel(){
-    const audible=!video.muted&&video.volume>0;
-    const playing=!video.paused&&!video.ended;
-    const label=video.ended?'Смотреть заново':!audible?'Смотреть со звуком':playing?'Пауза':'Продолжить';
-    primary.lastChild.textContent=label;
-    headerPlay.lastChild.textContent=label==='Смотреть со звуком'?'Со звуком':label;
-    for(const b of [primary,headerPlay]){
-      b.classList.toggle('pausing',playing&&audible);
-      b.onclick=playing&&audible?()=>video.pause():playFilm;
-    }
+playButton.onclick=()=>{
+  if(!video.paused){video.pause();return}
+  const rect=video.getBoundingClientRect();
+  if(rect.bottom>innerHeight||rect.top<$('header').offsetHeight){
+    video.scrollIntoView({block:'center',behavior:'instant'});
   }
-  for(const event of ['play','pause','volumechange','ended'])video.addEventListener(event,updateLabel);
-  $('#showFilm').onclick=()=>{setView(true);video.play().catch(()=>{})};
-  $('#showWatch').onclick=()=>setView(false);
-  new IntersectionObserver(([entry])=>{
-    if(!entry.isIntersecting&&!video.paused)video.pause();
-  }).observe(video);
-  updateLabel();
-}else{
-  $('.close').onclick=()=>dialog.close();
-  dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
-  dialog.onclose=()=>video.pause();
-}
+  video.play().catch(updatePlayButton);
+};
+video.onplay=()=>{
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  updatePlayButton();
+};
+video.onpause=video.onended=updatePlayButton;
+new IntersectionObserver(([entry])=>{
+  if(entry.intersectionRatio<.25&&!video.paused)video.pause();
+},{threshold:.25}).observe(video);
 
 const modes=[['translate','Перевод','Переводчик'],['sky','Погода','Погода и воздух'],['pulse','Пульс','Ритм сердца'],['plan','Ассистент','Планы на день'],['power','Заряд','Энергия движения'],['style','Экран','Гибкий экран']];
 let activeIndex=0,controller;
@@ -317,3 +288,4 @@ if(tools){
   });
   select(0);
 }
+

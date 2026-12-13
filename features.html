@@ -8,15 +8,15 @@
 <meta name="description" content="Поверните прозрачные часы, попробуйте шесть режимов и отправьтесь в горы со Спутником.">
 <link rel="icon" href="assets/icon.png">
 <link rel="preload" href="assets/cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
-<script type="module" src="app.js?v=4"></script>
+<link rel="stylesheet" href="style.css?v=5">
+<script type="module" src="app.js?v=5"></script>
 </head>
 <body class="sub">
 <header>
  <div class="wrap bar">
   <a class="brand" href="./index.html#top" aria-label="Орбита, к началу"><i></i>ОРБИТА</a>
-  <nav aria-label="Навигация"><a href="./index.html#top">Обзор</a><a href="#features">Возможности</a><a href="./history.html">История</a></nav>
-  <button class="play" data-movie><i></i>Смотреть ролик</button>
+  <nav aria-label="Навигация"><a href="./index.html#top">Обзор</a><a href="#features">Возможности</a><a href="./history.html">История</a><a href="#poster">Постер</a></nav>
+  <a class="play" href="#movie"><i></i>Ролик</a>
  </div>
 </header>
 <main>
@@ -39,19 +39,34 @@
   </div>
  </section>
 
- <section id="movie">
+ <section id="movie" aria-labelledby="movieTitle">
   <div class="wrap cinema">
    <div class="cinemaCopy">
-    <p class="label">Фильм об «Орбите»</p>
-    <h2>В путь <br>со Спутником.</h2>
-    <p>Париж, горная тропа и встреча у озера. Спутник покажет, как часы помогают в дороге.</p>
-    <button class="primary" data-movie><i></i> Смотреть ролик <small>00:35</small></button>
+    <p class="label">Рекламный ролик · 35 секунд</p>
+    <h2 id="movieTitle">В путь <br>со Спутником.</h2>
+    <p>Как поздороваться в Париже, успеть до дождя и не пропустить встречу у озера? Спутник покажет «Орбиту» в дороге.</p>
+    <button class="primary" id="playFilm"><i></i><span>Смотреть ролик</span></button>
    </div>
-   <button data-movie class="mascot" aria-label="Смотреть фильм со Спутником"><img src="assets/sputnik.webp" loading="lazy" width="480" height="540" alt="Спутник — робот с оранжевыми наушниками и светящимся визором"></button>
+   <video id="film" playsinline controls preload="none" width="720" height="1280"
+    aria-label="Орбита. В путь со Спутником" poster="assets/cover.jpg?v=4" src="assets/orbita.mp4?v=4"></video>
+  </div>
+ </section>
+ <section id="poster" aria-labelledby="posterTitle">
+  <div class="wrap print">
+   <a class="art" href="assets/orbita-a3.png" target="_blank" rel="noopener" aria-label="Открыть постер в полном размере">
+    <img src="assets/poster.webp" loading="lazy" width="1060" height="1499" alt="Часы Орбита над горными вершинами. QR-код ведёт на главную страницу Орбиты.">
+   </a>
+   <div class="printText">
+    <p class="label">Рекламный постер</p>
+    <h2 id="posterTitle">Орбита<span>.</span></h2>
+    <p>Одно время. Разные возможности.</p>
+    <a class="primary" href="assets/orbita-a3.png" target="_blank" rel="noopener">Открыть постер <span>↗</span></a>
+    <small>А3 · 300 dpi · PNG</small>
+   </div>
   </div>
  </section>
 </main>
 <footer><div class="wrap"><a class="brand" href="./index.html#top"><i></i>ОРБИТА</a><a href="#features">Наверх ↑</a></div></footer>
-<dialog aria-label="Фильм о часах Орбита"><button class="close" aria-label="Закрыть ролик">×</button><video playsinline controls preload="none" poster="./assets/cover.jpg?v=4" src="./assets/orbita.mp4?v=4"></video></dialog>
+
 </body>
 </html>

@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Manrope;src:url(/assets/cyrillic.woff2);font-weight:200 800}
+@font-face{font-family:Manrope;src:url(/assets/latin.woff2);font-weight:200 800;unicode-range:U+0000-00FF}
+#model{width:2500px;height:2600px}
+</style><canvas id="model"></canvas><canvas id="print" width="3508" height="4961"></canvas>
+<script type="module">
+import {createWatch} from '/watch.js';
+const model=document.querySelector('#model'),watch=createWatch(model,true);
+const canvas=document.querySelector('#print'),c=canvas.getContext('2d');
+const load=async src=>{const im=new Image();im.src=src;await im.decode();return im};
+const [photo]=await Promise.all([load('/assets/alps.webp'),load('/assets/world.webp'),document.fonts.load('650 200px Manrope','Орбита'),document.fonts.load('500 60px Manrope','10:24')]);
+const k=3508/1000,H=4961/k;
+c.scale(k,k);
+function gradient(y,end,colors){
+ const g=c.createLinearGradient(0,y,0,end);
+ for(const [at,col] of colors)g.addColorStop(at,col);
+ c.fillStyle=g;c.fillRect(0,y,1000,end-y);
+}
+function text(str,x,y,size,wt,color,space=0,align='left'){
+ c.fillStyle=color;c.font=wt+' '+size+'px Manrope';c.letterSpacing=space+'px';c.textAlign=align;c.fillText(str,x,y);
+ return c.measureText(str).width;
+}
+function dot(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+function path(pts,color,width=2){
+ c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.lineWidth=width;c.strokeStyle=color;c.lineCap='round';c.lineJoin='round';c.stroke()
+}
+const dark='#0d2035',red='#ff572b',light='#f8fcff';
+c.fillStyle='#d7e7f4';c.fillRect(0,0,1000,H);
+c.drawImage(photo,-297,247,1630,1091);
+gradient(0,680,[[0,'#eff6fc'],[.38,'#daeaf6'],[.74,'#d5e7f699'],[1,'#dbeaff00']]);
+gradient(780,H,[[0,'#132c4900'],[.42,'#0e233c8a'],[.68,'#071a2ff5'],[.88,'#071a2f'],[1,'#071a2f']]);
+c.save();c.translate(90,70);c.rotate(-.6);c.lineWidth=4;c.strokeStyle=dark;
+for(const [a,b] of [[22,22],[37,9]]){c.beginPath();c.ellipse(0,0,a,b,0,0,Math.PI*2);c.stroke()}
+dot(32,-4,6,red);c.restore();
+text('УМНЫЕ ЧАСЫ ДЛЯ ПУТЕШЕСТВИЙ',149,77,18,760,dark,3.1);
+path([[626,70],[935,70]],'#12395d70',1.1);
+const len=text('Орбита',52,258,190,690,dark,-13);
+dot(62+len+13,244,14,red);
+text('Одно время. Разные возможности.',66,353,43,530,dark,-1.65);
+c.save();c.translate(512,765);c.rotate(-.40);
+c.strokeStyle='#ffffffda';c.lineWidth=1.7;c.beginPath();c.ellipse(0,0,474,144,0,0,Math.PI*2);c.stroke();
+dot(474,0,16,'#ffffff61');dot(474,0,8,red);dot(-474,0,6,'white');c.restore();
+watch.draw({yaw:-.64,pitch:.20,roll:-.21,now:new Date(2026,4,12,10,24,0)},0);
+c.shadowColor='#05214265';c.shadowBlur=115;c.shadowOffsetY=58;
+c.drawImage(model,95,315,850,884);c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
+path([[65,1146],[935,1146]],'#b2cfe06e',1);
+function globe(x,y){
+ c.save();c.translate(x,y);c.lineWidth=2;c.strokeStyle='#9bdfff';
+ for(const a of [18,8]){c.beginPath();c.ellipse(0,0,a,18,0,0,Math.PI*2);c.stroke()}
+ path([[-18,0],[18,0]],'#9bdfff');c.restore();
+}
+globe(85,1205);
+path([[66,1268],[76,1268],[82,1252],[89,1282],[96,1268],[106,1268]],'#9bdfff',2.6);
+c.beginPath();c.arc(85,1328,17,0,Math.PI*2);c.strokeStyle='#9bdfff';c.stroke();
+path([[85,1317],[85,1328],[94,1333]],'#9bdfff',2.3);
+for(const [i,word] of ['Переводчик в дороге','Пульс на подъёме','Планы на день'].entries())text(word,127,1215+i*62,27,580,light,-.5);
+text('Орбита в 3D',711,1256,25,700,light,-.8,'right');
+text('Поверните часы',711,1294,19,500,'#c6e1f3',-.25,'right');
+text('на экране телефона',711,1321,19,500,'#c6e1f3',-.25,'right');
+window.done=true;
+</script>
+
